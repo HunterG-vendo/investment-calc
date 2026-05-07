@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Investment Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#0b1220;color:#e0e8f0;font-family:'DM Sans',sans-serif;min-height:100vh;padding:40px 24px}
+*{scrollbar-width:thin;scrollbar-color:#1e3050 #0b1220}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-track{background:#0b1220;border-radius:3px}
+*::-webkit-scrollbar-thumb{background:#1e3050;border-radius:3px}
+*::-webkit-scrollbar-thumb:hover{background:#2a4060}
+*::-webkit-scrollbar-corner{background:#0b1220}
+
+/* Splash */
+#splash{position:fixed;inset:0;z-index:9999;background:#0b1220;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity 1s ease;pointer-events:none}
+#splash.fade-out{opacity:0}
+#splash.gone{display:none}
+.splash-lines{position:absolute;inset:0;overflow:hidden;opacity:.06}
+.splash-line{position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,#5BA4D4,transparent)}
+@keyframes linePulse{from{opacity:.3}to{opacity:1}}
+.splash-content{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.16,1,.3,1)}
+.splash-content.visible{opacity:1;transform:translateY(0)}
+.splash-eyebrow{font-size:11px;letter-spacing:5px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:14px}
+.splash-title{font-size:clamp(22px,6vw,34px);font-weight:800;font-family:'Syne',sans-serif;color:#fff;line-height:1.2;text-align:center}
+.splash-title span{color:#5BA4D4}
+.splash-sub{font-size:13px;color:#3a5060;font-family:'DM Mono',monospace;text-align:center;letter-spacing:1px;opacity:.7}
+.splash-dots{display:flex;gap:6px;margin-top:8px}
+.splash-dot{width:5px;height:5px;border-radius:50%;background:#5BA4D4;animation:dotBlink 1.2s ease-in-out infinite}
+@keyframes dotBlink{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* Layout */
+.app{max-width:640px;margin:0 auto}
+.header{margin-bottom:32px}
+.eyebrow{font-size:11px;letter-spacing:4px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:8px}
+h1{font-size:32px;font-family:'Syne',sans-serif;font-weight:800;line-height:1.1;color:#fff}
+h1 span{color:#5BA4D4}
+h1 span.gold{color:#F0A05A}
+
+/* Tabs */
+.tabs{display:flex;background:#0e1929;border:1px solid #1e2d42;border-radius:12px;padding:4px;margin-bottom:32px}
+.tab-btn{flex:1;padding:11px 16px;border-radius:9px;border:none;background:transparent;color:#4a6080;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:all .2s;box-shadow:none}
+.tab-btn.active{background:rgba(255,255,255,.07);color:#fff}
+.tab-btn.active.stocks{box-shadow:inset 0 -2px 0 #5BA4D4}
+.tab-btn.active.k401{box-shadow:inset 0 -2px 0 #F0A05A}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Cards / boxes */
+.card{background:#0e1929;border:1px solid #1e2d42;border-radius:12px;padding:16px 20px;transition:border-color .2s}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card-label{font-size:10px;letter-spacing:2px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:4px}
+.card-badge{font-size:9px;color:#F0A05A;font-family:'DM Mono',monospace}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.value-row{display:flex;align-items:baseline;gap:2px;margin-bottom:12px}
+.dollar{font-size:20px;font-weight:600;font-family:'Syne',sans-serif;color:#fff}
+.value-input{font-size:26px;font-weight:600;font-family:'Syne',sans-serif;color:#fff;background:transparent;border:none;outline:none;width:100%;caret-color:#5BA4D4}
+.value-input.maxed{color:#F0A05A}
+.dollar.maxed{color:#F0A05A}
+input[type=range]{width:100%;cursor:pointer;margin-bottom:4px}
+.range-labels{display:flex;justify-content:space-between;font-size:9px;color:#2a3a52;font-family:'DM Mono',monospace}
+
+/* IRS banner */
+.irs-banner{background:linear-gradient(135deg,#0d1f35,#0e2240);border:1px solid #1e3a5a;border-radius:12px;padding:14px 18px;margin-bottom:20px;display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.irs-banner-label{font-size:9px;letter-spacing:2px;color:#4a7090;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:2px}
+.irs-banner-val{font-size:12px;color:#e0e8f0;font-family:'DM Mono',monospace}
+.irs-banner-tax{font-size:18px;color:#7EC8A4;font-family:'Syne',sans-serif;font-weight:700}
+
+/* Chart */
+.chart-wrap{background:#0e1929;border:1px solid #1e2d42;border-radius:12px;padding:20px 16px 12px;margin-bottom:24px}
+.chart-legend{display:flex;gap:20px;margin-bottom:12px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:#6a8090;font-family:'DM Mono',monospace}
+.legend-line{width:20px;height:2px;border-radius:1px}
+.legend-dashed{width:20px;height:0;border-top:2px dashed #2a3a52}
+.legend-purple{width:20px;height:0;border-top:2px dashed rgba(167,139,250,.6)}
+svg.chart{width:100%;max-width:560px}
+
+/* Year cards */
+.year-cards-hint{font-size:9px;color:#2a3a52;font-family:'DM Mono',monospace;text-align:right;margin-bottom:6px;letter-spacing:1px}
+.year-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.year-card{background:#0e1929;border:1px solid #1e2d42;border-radius:12px;padding:18px 20px;cursor:pointer;transition:border-color .15s,background .15s}
+.year-card:hover{border-color:#2a4060;background:#111f30}
+.year-card.retire{background:linear-gradient(135deg,#1a1040,#0e1929);border-color:#e879f944}
+.year-card.retire:hover{background:linear-gradient(135deg,#1f1550,#0e1929);border-color:#e879f988}
+.year-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.year-card-title{font-size:10px;letter-spacing:3px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace}
+.year-card-title.retire-title{color:#e879f9}
+.year-card-badges{display:flex;align-items:center;gap:6px}
+.year-card-contributed{font-size:10px;color:#3a5060;font-family:'DM Mono',monospace;margin-bottom:6px}
+.year-card-contributed span{color:#4a6080}
+.rate-row{margin-bottom:8px}
+.rate-row-top{display:flex;justify-content:space-between;align-items:baseline}
+.rate-label{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.rate-value{font-size:16px;font-weight:600;font-family:'Syne',sans-serif;color:#fff}
+.rate-gains{font-size:9px;color:#3a6040;font-family:'DM Mono',monospace;text-align:right}
+.mini-bar-bg{height:4px;background:#1a2030;border-radius:2px;margin-top:6px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+
+/* Retire banner */
+.retire-banner{background:linear-gradient(135deg,#1a0d2e,#120e2a);border:1px solid #e879f933;border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.retire-banner-label{font-size:9px;letter-spacing:2px;color:#b06ad4;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:2px}
+.retire-banner-years{font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:#e879f9}
+.retire-divider{width:1px;height:36px;background:#e879f922}
+.retire-rate-label{font-size:9px;letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:2px}
+.retire-rate-val{font-size:16px;font-weight:600;font-family:'Syne',sans-serif;color:#fff}
+
+/* Toggle btn */
+.toggle-btn{padding:5px 12px;border-radius:7px;border:1px solid #1e2d42;background:#0e1929;color:#4a6080;font-size:10px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .2s}
+.toggle-btn.on-stock{border-color:#a78bfa;background:rgba(167,139,250,.12);color:#a78bfa}
+.toggle-btn.on-401k{border-color:#F0A05A;background:rgba(240,160,90,.12);color:#F0A05A}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.section-label{font-size:10px;letter-spacing:2px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace}
+
+/* Steps / tiers */
+.tiers-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.tier-row{background:#0e1929;border:1px solid #1e2d42;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tier-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tier-text{font-size:11px;color:#6a80a0;font-family:'DM Mono',monospace}
+.tier-diff{font-size:10px;font-family:'DM Mono',monospace;margin-left:auto}
+.tier-remove{margin-left:auto;background:transparent;border:1px solid #2a3a52;border-radius:6px;color:#3a5060;cursor:pointer;font-size:13px;padding:2px 8px;line-height:1}
+.tier-remove:hover{border-color:#f87171;color:#f87171}
+.add-tier-btn{width:100%;padding:10px;border-radius:10px;border:1px dashed #1e3a5a;background:transparent;color:#4a7090;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .2s}
+.add-tier-btn:hover{border-color:rgba(167,139,250,.53);color:#a78bfa}
+.add-tier-btn.k401:hover{border-color:rgba(240,160,90,.4);color:#F0A05A}
+.schedule-box{margin-top:12px;padding:10px 14px;background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.13);border-radius:8px}
+.schedule-box.k401{background:rgba(240,160,90,.05);border-color:rgba(240,160,90,.13)}
+.schedule-label{font-size:9px;letter-spacing:2px;color:#6a5090;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:6px}
+.schedule-label.k401{color:#7a5020}
+.schedule-tags{display:flex;flex-wrap:wrap;gap:6px}
+.schedule-tag{font-size:10px;color:#a78bfa;font-family:'DM Mono',monospace;background:rgba(167,139,250,.12);border-radius:5px;padding:3px 8px}
+.schedule-tag.k401{color:#F0A05A;background:rgba(240,160,90,.12)}
+
+/* Inline inputs */
+.inline-input-wrap{display:inline-flex;align-items:center;gap:2px;background:#0b1522;border:1px solid #1e2d42;border-radius:8px;padding:5px 10px;transition:border-color .2s}
+.inline-input-wrap:focus-within{border-color:rgba(167,139,250,.53)}
+.inline-input-wrap.k401:focus-within{border-color:rgba(240,160,90,.4)}
+.inline-input{font-size:14px;font-family:'DM Mono',monospace;color:#e0e8f0;background:transparent;border:none;outline:none}
+.inline-prefix{font-size:13px;color:#4a6080;font-family:'DM Mono',monospace}
+
+/* Catch-up note */
+.catchup-note{margin-top:10px;padding:9px 14px;background:rgba(240,160,90,.07);border:1px solid rgba(240,160,90,.15);border-radius:8px;font-size:10px;color:#a07030;font-family:'DM Mono',monospace;line-height:1.6}
+.catchup-note strong{color:#F0A05A}
+
+/* Split mode */
+.split-mode-toggle{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.split-btn{padding:5px 12px;border-radius:7px;border:1px solid #1e2d42;background:#0e1929;color:#4a6080;font-size:10px;font-family:'DM Mono',monospace;cursor:pointer}
+.split-btn.on{border-color:#a78bfa;background:rgba(167,139,250,.12);color:#a78bfa}
+
+/* Quick presets */
+.presets{margin-bottom:24px}
+.presets-label{font-size:10px;letter-spacing:2px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:10px}
+.preset-btns{display:flex;gap:8px;flex-wrap:wrap}
+.preset-btn{padding:7px 14px;border-radius:8px;border:1px solid #1e2d42;background:#0e1929;color:#4a6080;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;transition:all .2s}
+.preset-btn.active{border-color:#F0A05A;background:rgba(240,160,90,.15);color:#F0A05A}
+
+/* Tax panel */
+.overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.65);backdrop-filter:blur(6px)}
+.tax-panel{width:100%;max-width:600px;background:#0d1828;border:1px solid #1e3050;border-bottom:none;border-radius:20px 20px 0 0;box-shadow:0 -24px 80px rgba(0,0,0,.7);max-height:92vh;overflow-y:auto;animation:slideUp .3s cubic-bezier(.16,1,.3,1)}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.panel-handle{display:flex;justify-content:center;padding:12px 0 0}
+.panel-handle-bar{width:36px;height:4px;background:#1e3050;border-radius:2px}
+.panel-body{padding:16px 22px 36px}
+.panel-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.panel-eyebrow{font-size:9px;letter-spacing:3px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:6px}
+.panel-sub{font-size:12px;color:#5a7090;font-family:'DM Mono',monospace}
+.panel-close{background:#1a2535;border:none;border-radius:8px;color:#6a8090;cursor:pointer;font-size:16px;padding:6px 10px}
+.state-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0e1f35;border:1px solid #1e3a5a;border-radius:10px;cursor:pointer;transition:border-color .2s;margin-bottom:4px}
+.state-btn.open{border-color:rgba(91,164,212,.4)}
+.state-btn-left{display:flex;align-items:center;gap:8px}
+.state-btn-key{font-size:10px;color:#4a6080;font-family:'DM Mono',monospace}
+.state-btn-name{font-size:13px;color:#e0e8f0;font-family:'DM Sans',sans-serif;font-weight:500}
+.state-btn-rate{font-size:11px;font-family:'DM Mono',monospace}
+.state-btn-arrow{font-size:11px;color:#3a5060;font-family:'DM Mono',monospace}
+.state-picker{background:#0b1420;border:1px solid #1e3050;border-radius:12px;overflow:hidden;margin-bottom:16px}
+.state-picker-inner{padding:12px 14px 8px}
+.state-search{width:100%;background:#0d1828;border:1px solid #1e2d42;border-radius:8px;padding:7px 10px;color:#e0e8f0;font-size:12px;font-family:'DM Mono',monospace;outline:none}
+.state-list{max-height:220px;overflow-y:auto;padding:0 8px 8px}
+.state-row{width:100%;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:7px;border:none;background:transparent;cursor:pointer;margin-bottom:1px;transition:background .15s}
+.state-row:hover{background:rgba(91,164,212,.1)}
+.state-row.selected{background:rgba(91,164,212,.18)}
+.state-row-left{display:flex;align-items:center;gap:8px}
+.state-code{font-size:10px;font-family:'DM Mono',monospace;color:#3a5070;width:24px}
+.state-name{font-size:12px;color:#b0c0d0;font-family:'DM Sans',sans-serif}
+.state-row.selected .state-name{color:#5BA4D4}
+.state-pct{font-size:11px;font-family:'DM Mono',monospace}
+.col-headers{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.col-header{flex:1;text-align:right}
+.col-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.col-label-txt{font-size:8px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px}
+.panel-section{background:#0e1929;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel-section-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:8px}
+.trow{display:flex;align-items:center;gap:4px;border-bottom:1px solid #111e2e}
+.trow.normal{padding:6px 0}
+.trow.sub{padding:3px 0 3px 10px}
+.trow-label{flex:0 0 36%;font-family:'DM Mono',monospace;line-height:1.3}
+.trow-label.normal{font-size:10px;color:#5a7090}
+.trow-label.dim{font-size:9px;color:#253545}
+.trow-val{flex:1;text-align:right;font-family:'Syne',sans-serif}
+.trow-val.normal{font-size:13px;color:#e0e8f0}
+.trow-val.sub{font-size:11px;color:#e0e8f0}
+.trow-val.bold{font-weight:700}
+.summary-box{background:rgba(255,255,255,.03);border:1px solid #1e3050;border-radius:12px;padding:16px}
+.summary-title{font-size:9px;letter-spacing:2px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:12px}
+.summary-label{font-size:9px;color:#3a5060;font-family:'DM Mono',monospace;margin-bottom:6px}
+.summary-cards{display:flex;gap:8px;margin-bottom:10px}
+.summary-card{flex:1;border-radius:8px;padding:10px}
+.summary-card-label{font-size:8px;font-family:'DM Mono',monospace;margin-bottom:3px;text-transform:uppercase}
+.summary-card-val{font-size:14px;font-weight:700;font-family:'Syne',sans-serif;color:#fff}
+.summary-card-keep{font-size:9px;color:#3a5060;font-family:'DM Mono',monospace;margin-top:2px}
+.penalty-box{background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.13);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.callout-box{margin-top:12px;padding:10px 14px;background:rgba(91,164,212,.05);border:1px solid rgba(91,164,212,.13);border-radius:8px;font-size:9px;color:#3a5070;font-family:'DM Mono',monospace;line-height:1.7}
+.disclaimer{font-size:9px;color:#1e2d3e;font-family:'DM Mono',monospace;margin-top:12px;line-height:1.7}
+
+/* Broke button */
+.broke-btn{margin-top:10px;width:100%;padding:9px 14px;border-radius:9px;border:1px dashed #2a3a52;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;font-size:10px;color:#4a5060;font-family:'DM Mono',monospace;letter-spacing:1px}
+.broke-btn:hover{border-color:rgba(248,113,113,.67);background:rgba(248,113,113,.05)}
+.broke-modal-overlay{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.75);backdrop-filter:blur(6px)}
+.broke-modal{width:min(400px,94vw);max-height:90vh;overflow-y:auto;background:#0d1828;border:1px solid #1e3050;border-radius:20px;padding:32px 28px 28px;box-shadow:0 24px 80px rgba(0,0,0,.8);text-align:center;animation:brokeIn .3s cubic-bezier(.16,1,.3,1)}
+@keyframes brokeIn{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.broke-icon{font-size:52px;margin-bottom:12px;line-height:1}
+.broke-eyebrow{font-size:13px;letter-spacing:3px;color:#f87171;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:10px}
+.broke-title{font-size:18px;font-weight:800;font-family:'Syne',sans-serif;color:#fff;margin-bottom:12px;line-height:1.3}
+.broke-body{font-size:13px;color:#6a8090;font-family:'DM Sans',sans-serif;line-height:1.7;margin-bottom:24px}
+.broke-body span{color:#7EC8A4}
+.broke-btns{display:flex;gap:10px}
+.broke-ok{flex:1;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#5BA4D4,#7EC8A4);color:#0b1220;font-size:13px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer}
+.broke-nope{padding:13px 16px;border-radius:10px;border:1px solid #1e3050;background:transparent;color:#4a6080;font-size:12px;font-family:'DM Mono',monospace;cursor:pointer}
+
+/* Footer */
+.footer{font-size:10px;color:#2a3a52;text-align:center;font-family:'DM Mono',monospace;line-height:1.6;margin-top:8px}
+
+/* Auto-show/hide */
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-lines" id="splashLines"></div>
+  <div class="splash-content" id="splashContent">
+    <div class="splash-eyebrow">A reminder</div>
+    <div class="splash-title">Learn why it matters<br><span>to invest now.</span></div>
+  </div>
+  <div class="splash-content" id="splashSub" style="transition-delay:.1s">
+    <div class="splash-sub">every month you wait costs more than you think</div>
+  </div>
+  <div class="splash-content" id="splashDots" style="transition-delay:.2s">
+    <div class="splash-dots">
+      <div class="splash-dot" style="animation-delay:0s"></div>
+      <div class="splash-dot" style="animation-delay:.2s"></div>
+      <div class="splash-dot" style="animation-delay:.4s"></div>
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div class="app">
+  <div class="header">
+    <div class="eyebrow">Portfolio Projection</div>
+    <h1>Watch Your Money<br><span id="h1Accent">Compound Over Time</span></h1>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active stocks" onclick="switchTab('stocks')">📈&nbsp; Stock Market</button>
+    <button class="tab-btn k401" onclick="switchTab('k401')">🏦&nbsp; 401(k)</button>
+  </div>
+
+  <!-- STOCK TAB -->
+  <div class="tab-content active" id="tab-stocks">
+    <div class="card-grid">
+      <div class="card" id="card-currentAge">
+        <div class="card-header"><div class="card-label">Current Age</div></div>
+        <div class="value-row"><input class="value-input" id="stockAgeInput" type="text" inputmode="numeric" value="30"/></div>
+        <input type="range" id="stockAgeRange" min="18" max="80" step="1" value="30" oninput="onStockAgeRange(this.value)"/>
+        <div class="range-labels"><span>18</span><span>80</span></div>
+      </div>
+      <div class="card" id="card-retireAge">
+        <div class="card-header"><div class="card-label">Retirement Age</div></div>
+        <div class="value-row"><input class="value-input" id="stockRetireInput" type="text" inputmode="numeric" value="65" style="caret-color:#e879f9"/></div>
+        <input type="range" id="stockRetireRange" min="19" max="90" step="1" value="65" style="accent-color:#e879f9" oninput="onStockRetireRange(this.value)"/>
+        <div class="range-labels"><span>19</span><span>90</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px" id="card-principal">
+      <div class="card-header"><div class="card-label">Starting Investment</div></div>
+      <div class="value-row"><span class="dollar">$</span><input class="value-input" id="stockPrincipalInput" type="text" inputmode="numeric" value="5,000"/></div>
+      <input type="range" id="stockPrincipalRange" min="0" max="500000" step="500" value="5000" oninput="onStockPrincipalRange(this.value)"/>
+      <div class="range-labels"><span>$0</span><span>$500,000</span></div>
+    </div>
+
+    <div style="margin-bottom:0">
+      <div class="section-header">
+        <div class="section-label">Monthly Contributions</div>
+        <button class="toggle-btn" id="stockTiersBtn" onclick="toggleStockTiers()">＋ Add income steps</button>
+      </div>
+      <div class="card" id="card-monthly">
+        <div class="card-header"><div class="card-label" id="monthlyLabel">Monthly Contribution</div></div>
+        <div class="value-row"><span class="dollar">$</span><input class="value-input" id="stockMonthlyInput" type="text" inputmode="numeric" value="400"/></div>
+        <input type="range" id="stockMonthlyRange" min="0" max="10000" step="50" value="400" oninput="onStockMonthlyRange(this.value)"/>
+        <div class="range-labels"><span>$0</span><span>$10,000</span></div>
+      </div>
+      <!-- Broke button -->
+      <button class="broke-btn" id="brokeBtn" onclick="openBrokeModal()">
+        <span style="font-size:16px">😭</span>
+        <span>I'M BROKE I HAVE NO MONEY</span>
+        <span style="font-size:16px">😭</span>
+      </button>
+    </div>
+
+    <!-- Tiers section -->
+    <div id="stockTiersSection" class="hidden" style="margin-bottom:24px;margin-top:12px">
+      <div id="stockTiersList" class="tiers-list"></div>
+      <button class="add-tier-btn" onclick="addStockTier()">＋ Add another income step</button>
+      <div id="stockScheduleBox" class="schedule-box hidden">
+        <div class="schedule-label">Schedule</div>
+        <div class="schedule-tags" id="stockScheduleTags"></div>
+      </div>
+    </div>
+
+    <!-- Retire banner -->
+    <div class="retire-banner" id="stockRetireBanner"></div>
+
+    <!-- Chart -->
+    <div class="chart-wrap">
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line" style="background:#7EC8A4"></div>Conservative (6%)</div>
+        <div class="legend-item"><div class="legend-line" style="background:#5BA4D4"></div>Moderate (8%)</div>
+        <div class="legend-item"><div class="legend-line" style="background:#F0A05A"></div>Optimistic (10%)</div>
+        <div class="legend-item"><div class="legend-dashed"></div>Contributed</div>
+        <div class="legend-item" id="stockTierLegend" style="display:none"><div class="legend-purple"></div>Income step</div>
+      </div>
+      <svg class="chart" id="stockChart" viewBox="0 0 560 210"></svg>
+    </div>
+
+    <!-- Year cards -->
+    <div class="year-cards-hint">💡 Tap any card for full tax breakdown</div>
+    <div class="year-cards" id="stockYearCards"></div>
+  </div>
+
+  <!-- 401K TAB -->
+  <div class="tab-content" id="tab-k401">
+    <!-- IRS banner -->
+    <div class="irs-banner">
+      <div>
+        <div class="irs-banner-label">2024 IRS Limits</div>
+        <div class="irs-banner-val">Under 50: <span style="color:#7EC8A4">$23,000</span> <span style="color:#2a3a52;margin:0 8px">|</span> 50+ Catch-Up: <span style="color:#F0A05A">$30,500</span></div>
+      </div>
+      <div style="margin-left:auto">
+        <div class="irs-banner-label">Est. Tax Savings / yr</div>
+        <div class="irs-banner-tax" id="k401TaxSavings">~$4,400</div>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-header"><div class="card-label">Current Age</div></div>
+        <div class="value-row"><input class="value-input" id="k401AgeInput" type="text" inputmode="numeric" value="35" style="caret-color:#a78bfa"/></div>
+        <input type="range" id="k401AgeRange" min="18" max="75" step="1" value="35" style="accent-color:#a78bfa" oninput="onK401AgeRange(this.value)"/>
+        <div class="range-labels"><span>18</span><span>75</span></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-label">Retirement Age</div></div>
+        <div class="value-row"><input class="value-input" id="k401RetireInput" type="text" inputmode="numeric" value="65" style="caret-color:#e879f9"/></div>
+        <input type="range" id="k401RetireRange" min="19" max="90" step="1" value="65" style="accent-color:#e879f9" oninput="onK401RetireRange(this.value)"/>
+        <div class="range-labels"><span>19</span><span>90</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-label">Current 401k Balance</div></div>
+      <div class="value-row"><span class="dollar">$</span><input class="value-input" id="k401BalanceInput" type="text" inputmode="numeric" value="5,000" style="caret-color:#7EC8A4"/></div>
+      <input type="range" id="k401BalanceRange" min="0" max="1000000" step="1000" value="5000" style="accent-color:#7EC8A4" oninput="onK401BalanceRange(this.value)"/>
+      <div class="range-labels"><span>$0</span><span>$1,000,000</span></div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div class="section-header">
+        <div class="section-label">Annual Contributions</div>
+        <button class="toggle-btn" id="k401StepsBtn" onclick="toggleK401Steps()">＋ Add career steps</button>
+      </div>
+      <div class="card" id="k401BaseCard">
+        <div class="card-header">
+          <div class="card-label" id="k401BaseLabel">Annual Contribution</div>
+          <div class="card-badge hidden" id="k401BaseBadge">✦ MAXED OUT</div>
+        </div>
+        <div class="value-row"><span class="dollar" id="k401BaseDollar">$</span><input class="value-input" id="k401BaseInput" type="text" inputmode="numeric" value="15,000" style="caret-color:#F0A05A"/></div>
+        <input type="range" id="k401BaseRange" min="0" max="23000" step="500" value="15000" style="accent-color:#F0A05A" oninput="onK401BaseRange(this.value)"/>
+        <div class="range-labels"><span>$0</span><span id="k401BaseMax">$23,000 max</span></div>
+      </div>
+      <div class="catchup-note hidden" id="k401CatchupNote"></div>
+    </div>
+
+    <div id="k401StepsSection" class="hidden" style="margin-bottom:24px">
+      <div id="k401StepsList" class="tiers-list"></div>
+      <button class="add-tier-btn k401" onclick="addK401Step()">＋ Add another career step</button>
+      <div id="k401ScheduleBox" class="schedule-box k401 hidden">
+        <div class="schedule-label k401">Contribution Schedule</div>
+        <div class="schedule-tags" id="k401ScheduleTags"></div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="presets">
+      <div class="presets-label">Quick Presets</div>
+      <div class="preset-btns" id="k401Presets">
+        <button class="preset-btn" onclick="applyK401Preset(10000)">$10K / yr</button>
+        <button class="preset-btn" onclick="applyK401Preset(15000)">$15K / yr</button>
+        <button class="preset-btn" onclick="applyK401Preset(20000)">$20K / yr</button>
+        <button class="preset-btn" onclick="applyK401Preset(23000)">Max — $23,000</button>
+      </div>
+    </div>
+
+    <!-- Retire banner -->
+    <div class="retire-banner" id="k401RetireBanner"></div>
+
+    <!-- Chart -->
+    <div class="chart-wrap">
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line" style="background:#7EC8A4"></div>Conservative (6%)</div>
+        <div class="legend-item"><div class="legend-line" style="background:#5BA4D4"></div>Moderate (8%)</div>
+        <div class="legend-item"><div class="legend-line" style="background:#F0A05A"></div>Optimistic (10%)</div>
+        <div class="legend-item"><div class="legend-dashed"></div>Contributed</div>
+        <div class="legend-item" id="k401TierLegend" style="display:none"><div class="legend-purple"></div>Career step</div>
+      </div>
+      <svg class="chart" id="k401Chart" viewBox="0 0 560 210"></svg>
+      <div id="k401CatchupChartNote" class="hidden" style="font-size:9px;color:#4a6080;font-family:'DM Mono',monospace;margin-top:6px"></div>
+    </div>
+
+    <div class="year-cards-hint">💡 Tap any card for full tax breakdown</div>
+    <div class="year-cards" id="k401YearCards"></div>
+
+    <div style="font-size:10px;color:#2a3a52;font-family:'DM Mono',monospace;line-height:1.8;margin-bottom:8px">
+      * Tax savings at 22% federal bracket. Traditional 401k: pre-tax now, taxed on withdrawal. Roth 401k: post-tax now, tax-free withdrawals.
+    </div>
+  </div>
+
+  <div class="footer">Assumes returns compounded monthly · Past performance does not guarantee future results<br>Not financial advice — consult a tax advisor for personalized guidance</div>
+</div>
+
+<!-- Tax Panel Overlay -->
+<div class="overlay hidden" id="taxOverlay" onclick="closeTaxPanel()">
+  <div class="tax-panel" onclick="event.stopPropagation()">
+    <div class="panel-handle"><div class="panel-handle-bar"></div></div>
+    <div class="panel-body">
+      <div class="panel-header">
+        <div>
+          <div class="panel-eyebrow" id="panelEyebrow">💸 Withdrawal Tax Breakdown · Year X</div>
+          <div class="panel-sub" id="panelSub"></div>
+        </div>
+        <button class="panel-close" onclick="closeTaxPanel()">✕</button>
+      </div>
+      <div style="margin-bottom:16px">
+        <button class="state-btn" id="stateBtnToggle" onclick="toggleStatePicker()">
+          <div class="state-btn-left">
+            <span class="state-btn-key">🗺 STATE TAX:</span>
+            <span class="state-btn-name" id="stateNameDisplay">Texas</span>
+            <span class="state-btn-rate" id="stateRateDisplay" style="color:#7EC8A4">0% — no state tax 🎉</span>
+          </div>
+          <span class="state-btn-arrow" id="stateArrow">▼ change</span>
+        </button>
+        <div id="statePickerWrap" class="hidden">
+          <div class="state-picker">
+            <div class="state-picker-inner">
+              <div style="font-size:9px;letter-spacing:2px;color:#4a6080;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:8px">Select State</div>
+              <input class="state-search" id="stateSearch" placeholder="Search state…" oninput="renderStateList()"/>
+            </div>
+            <div class="state-list" id="stateList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-headers" id="panelColHeaders"></div>
+      <div id="panelContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Broke Modal -->
+<div class="broke-modal-overlay hidden" id="brokeOverlay" onclick="closeBrokeModal()">
+  <div class="broke-modal" onclick="event.stopPropagation()">
+    <div class="broke-icon">☕</div>
+    <div class="broke-eyebrow">Financial Intervention</div>
+    <div class="broke-title">Give up the energy drinks.<br>Switch to coffee.</div>
+    <div class="broke-body">
+      A single Red Bull a day = ~$150/mo.<br>
+      A coffee habit = ~$50/mo.<br>
+      <span>That's $100/mo freed up.</span><br>
+      It ain't that deep. ☕ &gt; 🐂
+    </div>
+    <div class="broke-btns">
+      <button class="broke-ok" onclick="applyBrokePlan()">ok fine 🙄</button>
+      <button class="broke-nope" onclick="closeBrokeModal()">i need my bulls</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const RATES = [
+  { label:"Conservative", value:0.06, color:"#7EC8A4" },
+  { label:"Moderate",     value:0.08, color:"#5BA4D4" },
+  { label:"Optimistic",   value:0.10, color:"#F0A05A" },
+];
+const LIMIT_UNDER50 = 23000, LIMIT_OVER50 = 30500;
+const FED_BRACKETS = [
+  {min:0,max:11600,rate:.10},{min:11600,max:47150,rate:.12},
+  {min:47150,max:100525,rate:.22},{min:100525,max:191950,rate:.24},
+  {min:191950,max:243725,rate:.32},{min:243725,max:609350,rate:.35},
+  {min:609350,max:Infinity,rate:.37}
+];
+const LTCG_BRACKETS = [
+  {min:0,max:47025,rate:.00},{min:47025,max:518900,rate:.15},
+  {min:518900,max:Infinity,rate:.20}
+];
+const STATE_TAXES = {
+  AL:{name:"Alabama",rate:.050,note:""},AK:{name:"Alaska",rate:.000,note:"No state income tax"},
+  AZ:{name:"Arizona",rate:.025,note:"Flat 2.5%"},AR:{name:"Arkansas",rate:.047,note:""},
+  CA:{name:"California",rate:.093,note:"Top rate 13.3%"},CO:{name:"Colorado",rate:.044,note:"Flat 4.4%"},
+  CT:{name:"Connecticut",rate:.065,note:""},DE:{name:"Delaware",rate:.066,note:""},
+  FL:{name:"Florida",rate:.000,note:"No state income tax"},GA:{name:"Georgia",rate:.055,note:""},
+  HI:{name:"Hawaii",rate:.079,note:""},ID:{name:"Idaho",rate:.058,note:""},
+  IL:{name:"Illinois",rate:.0495,note:"Flat 4.95%"},IN:{name:"Indiana",rate:.0305,note:"Flat 3.05%"},
+  IA:{name:"Iowa",rate:.057,note:""},KS:{name:"Kansas",rate:.057,note:""},
+  KY:{name:"Kentucky",rate:.045,note:"Flat 4.5%"},LA:{name:"Louisiana",rate:.030,note:""},
+  ME:{name:"Maine",rate:.075,note:""},MD:{name:"Maryland",rate:.0575,note:""},
+  MA:{name:"Massachusetts",rate:.050,note:"Flat 5%"},MI:{name:"Michigan",rate:.0425,note:"Flat 4.25%"},
+  MN:{name:"Minnesota",rate:.0785,note:""},MS:{name:"Mississippi",rate:.047,note:""},
+  MO:{name:"Missouri",rate:.048,note:""},MT:{name:"Montana",rate:.059,note:""},
+  NE:{name:"Nebraska",rate:.0584,note:""},NV:{name:"Nevada",rate:.000,note:"No state income tax"},
+  NH:{name:"New Hampshire",rate:.000,note:"No tax on wages/cap gains"},NJ:{name:"New Jersey",rate:.0637,note:""},
+  NM:{name:"New Mexico",rate:.059,note:""},NY:{name:"New York",rate:.0685,note:"NYC adds ~3.9%"},
+  NC:{name:"North Carolina",rate:.0450,note:"Flat 4.5%"},ND:{name:"North Dakota",rate:.025,note:""},
+  OH:{name:"Ohio",rate:.035,note:""},OK:{name:"Oklahoma",rate:.0475,note:""},
+  OR:{name:"Oregon",rate:.099,note:""},PA:{name:"Pennsylvania",rate:.0307,note:"Flat 3.07%"},
+  RI:{name:"Rhode Island",rate:.0599,note:""},SC:{name:"South Carolina",rate:.064,note:""},
+  SD:{name:"South Dakota",rate:.000,note:"No state income tax"},TN:{name:"Tennessee",rate:.000,note:"No state income tax"},
+  TX:{name:"Texas",rate:.000,note:"No state income tax"},UT:{name:"Utah",rate:.0465,note:"Flat 4.65%"},
+  VT:{name:"Vermont",rate:.066,note:""},VA:{name:"Virginia",rate:.0575,note:""},
+  WA:{name:"Washington",rate:.000,note:"No income tax"},WV:{name:"West Virginia",rate:.065,note:""},
+  WI:{name:"Wisconsin",rate:.0765,note:""},WY:{name:"Wyoming",rate:.000,note:"No state income tax"},
+  DC:{name:"Washington D.C.",rate:.0895,note:""}
+};
+const BROKE_PLAN=[{age:24,monthly:200},{age:26,monthly:500},{age:29,monthly:800},{age:33,monthly:1200},{age:40,monthly:1900}];
+
+// ── App State ─────────────────────────────────────────────────────────────────
+let currentTab = 'stocks';
+let selectedState = 'TX';
+let statePickerOpen = false;
+
+// Stock state
+let S = { principal:5000, currentAge:30, retireAge:65, baseMonthly:400, useTiers:false, tiers:[] };
+let stockTierId = 1;
+
+// 401k state
+let K = { balance:5000, currentAge:35, retireAge:65, baseAnnual:15000, useSteps:false, steps:[] };
+let k401StepId = 1;
+
+// Tax panel state
+let taxPanelData = null;
+let taxPanelIs401k = false;
+
+// ── Math ──────────────────────────────────────────────────────────────────────
+function calcFV(p,m,r,y){if(y<=0)return p;const mr=r/12,n=y*12;return Math.round(p*Math.pow(1+mr,n)+m*((Math.pow(1+mr,n)-1)/mr));}
+function calcFV_steppedMonthly(p,tiers,r,age,yrs){let bal=p;const mr=r/12,s=[...tiers].sort((a,b)=>a.startAge-b.startAge);for(let y=0;y<yrs;y++){const a=age+y;let m=s[0]?.monthly??0;for(const t of s)if(a>=t.startAge)m=t.monthly;for(let m2=0;m2<12;m2++)bal=bal*(1+mr)+m;}return Math.round(bal);}
+function calcFV_steppedAnnual(p,tiers,r,age,yrs){let bal=p;const mr=r/12,s=[...tiers].sort((a,b)=>a.startAge-b.startAge);for(let y=0;y<yrs;y++){const a=age+y,lim=a>=50?LIMIT_OVER50:LIMIT_UNDER50;let ann=s[0]?.annual??0;for(const t of s)if(a>=t.startAge)ann=t.annual;const m=Math.min(ann,lim)/12;for(let m2=0;m2<12;m2++)bal=bal*(1+mr)+m;}return Math.round(bal);}
+function totalContrib_steppedAnnual(p,tiers,age,yrs){const s=[...tiers].sort((a,b)=>a.startAge-b.startAge);let t=p;for(let y=0;y<yrs;y++){const a=age+y,lim=a>=50?LIMIT_OVER50:LIMIT_UNDER50;let ann=s[0]?.annual??0;for(const t2 of s)if(a>=t2.startAge)ann=t2.annual;t+=Math.min(ann,lim);}return t;}
+function calcOrdinaryTax(inc){let t=0;for(const b of FED_BRACKETS){if(inc<=b.min)break;t+=(Math.min(inc,b.max)-b.min)*b.rate;}return Math.round(t);}
+function calcLTCGTax(g){let t=0;for(const b of LTCG_BRACKETS){if(g<=b.min)break;t+=(Math.min(g,b.max)-b.min)*b.rate;}return Math.round(t);}
+function calcStateTax(amt,key){const st=STATE_TAXES[key];return st?Math.round(amt*st.rate):0;}
+function effPct(a,b){return b>0?((a/b)*100).toFixed(1)+'%':'0%';}
+function fmt(n){if(n>=1e6)return'$'+(n/1e6).toFixed(2)+'M';return'$'+n.toLocaleString();}
+function parseMoney(s){return parseInt(s.replace(/[^0-9]/g,''),10)||0;}
+
+// Stock calc helpers
+function stockCalcFn(yrs,rate){
+  if(!S.useTiers||S.tiers.length===0)return calcFV(S.principal,S.baseMonthly,rate,yrs);
+  const allTiers=[{startAge:S.currentAge,monthly:S.baseMonthly},...S.tiers.map(t=>({startAge:t.age,monthly:t.monthly}))];
+  return calcFV_steppedMonthly(S.principal,allTiers,rate,S.currentAge,yrs);
+}
+function stockTotalContrib(yrs){
+  let total=S.principal;
+  const allTiers=S.useTiers&&S.tiers.length?[{startAge:S.currentAge,monthly:S.baseMonthly},...S.tiers.map(t=>({startAge:t.age,monthly:t.monthly}))].sort((a,b)=>a.startAge-b.startAge):null;
+  for(let y=0;y<yrs;y++){
+    const age=S.currentAge+y;let m=S.baseMonthly;
+    if(allTiers)for(const t of allTiers)if(age>=t.startAge)m=t.monthly;
+    total+=m*12;
+  }
+  return total;
+}
+
+// 401k calc helpers
+function k401AllTiers(){return[{startAge:K.currentAge,annual:K.baseAnnual},...K.steps.map(s=>({startAge:s.age,annual:s.annual}))];}
+function k401CalcFn(yrs,rate){return calcFV_steppedAnnual(K.balance,k401AllTiers(),rate,K.currentAge,yrs);}
+function k401TotalContrib(yrs){return totalContrib_steppedAnnual(K.balance,k401AllTiers(),K.currentAge,yrs);}
+
+// ── Splash ────────────────────────────────────────────────────────────────────
+(function initSplash(){
+  const lines=document.getElementById('splashLines');
+  for(let i=0;i<8;i++){
+    const d=document.createElement('div');
+    d.className='splash-line';
+    d.style.cssText=`left:${10+i*12}%;animation:linePulse ${1.4+i*.15}s ease-in-out infinite alternate;animation-delay:${i*.1}s`;
+    lines.appendChild(d);
+  }
+  setTimeout(()=>{document.querySelectorAll('.splash-content').forEach(el=>el.classList.add('visible'));},100);
+  setTimeout(()=>{document.getElementById('splash').classList.add('fade-out');},2800);
+  setTimeout(()=>{document.getElementById('splash').classList.add('gone');},3800);
+})();
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.tab-btn.'+tab).classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  const accent=document.getElementById('h1Accent');
+  accent.className=tab==='k401'?'gold':'';
+  render();
+}
+
+// ── Slider/input sync helpers ─────────────────────────────────────────────────
+function wireSlider(inputId,rangeId,getter,setter,noDollar,onChangeCallback){
+  const inp=document.getElementById(inputId),rng=document.getElementById(rangeId);
+  inp.addEventListener('focus',()=>{ inp.value=String(getter()); });
+  inp.addEventListener('blur',()=>{
+    let v=parseInt(inp.value.replace(/[^0-9]/g,''),10);
+    if(isNaN(v))v=getter();
+    v=Math.min(parseInt(rng.max),Math.max(parseInt(rng.min),v));
+    setter(v); rng.value=Math.min(v,parseInt(rng.max));
+    inp.value=noDollar?v:v.toLocaleString();
+    if(onChangeCallback)onChangeCallback(v);
+    render();
+  });
+  inp.addEventListener('input',()=>{
+    let v=parseInt(inp.value.replace(/[^0-9]/g,''),10);
+    if(!isNaN(v)){
+      v=Math.min(parseInt(rng.max),Math.max(parseInt(rng.min),v));
+      setter(v); rng.value=Math.min(v,parseInt(rng.max));
+      if(onChangeCallback)onChangeCallback(v);
+      render();
+    }
+  });
+}
+function setRangeVal(inputId,rangeId,val,noDollar){
+  document.getElementById(rangeId).value=Math.min(val,parseInt(document.getElementById(rangeId).max));
+  document.getElementById(inputId).value=noDollar?val:val.toLocaleString();
+}
+
+// Stock wiring
+function onStockAgeRange(v){v=+v;S.currentAge=v;if(S.retireAge<=v){S.retireAge=v+1;setRangeVal('stockRetireInput','stockRetireRange',S.retireAge,true);}document.getElementById('stockAgeInput').value=v;render();}
+function onStockRetireRange(v){v=+v;S.retireAge=Math.max(S.currentAge+1,v);document.getElementById('stockRetireInput').value=S.retireAge;render();}
+function onStockPrincipalRange(v){v=+v;S.principal=v;document.getElementById('stockPrincipalInput').value=v.toLocaleString();render();}
+function onStockMonthlyRange(v){v=+v;S.baseMonthly=v;document.getElementById('stockMonthlyInput').value=v.toLocaleString();render();}
+// 401k wiring
+function onK401AgeRange(v){v=+v;K.currentAge=v;if(K.retireAge<=v){K.retireAge=v+1;setRangeVal('k401RetireInput','k401RetireRange',K.retireAge,true);}document.getElementById('k401AgeInput').value=v;updateK401Limits();render();}
+function onK401RetireRange(v){v=+v;K.retireAge=Math.max(K.currentAge+1,v);document.getElementById('k401RetireInput').value=K.retireAge;render();}
+function onK401BalanceRange(v){v=+v;K.balance=v;document.getElementById('k401BalanceInput').value=v.toLocaleString();render();}
+function onK401BaseRange(v){v=+v;const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;K.baseAnnual=Math.min(v,lim);document.getElementById('k401BaseInput').value=K.baseAnnual.toLocaleString();updateK401UI();render();}
+
+// Wire text inputs
+document.getElementById('stockAgeInput').addEventListener('blur',function(){let v=parseInt(this.value,10);if(isNaN(v))v=S.currentAge;v=Math.min(80,Math.max(18,v));S.currentAge=v;if(S.retireAge<=v){S.retireAge=v+1;setRangeVal('stockRetireInput','stockRetireRange',S.retireAge,true);}setRangeVal('stockAgeInput','stockAgeRange',v,true);render();});
+document.getElementById('stockAgeInput').addEventListener('input',function(){let v=parseInt(this.value,10);if(!isNaN(v)){v=Math.min(80,Math.max(18,v));S.currentAge=v;document.getElementById('stockAgeRange').value=v;if(S.retireAge<=v){S.retireAge=v+1;setRangeVal('stockRetireInput','stockRetireRange',S.retireAge,true);}render();}});
+document.getElementById('stockRetireInput').addEventListener('blur',function(){let v=parseInt(this.value,10);if(isNaN(v))v=S.retireAge;v=Math.max(S.currentAge+1,Math.min(90,v));S.retireAge=v;setRangeVal('stockRetireInput','stockRetireRange',v,true);render();});
+document.getElementById('stockRetireInput').addEventListener('input',function(){let v=parseInt(this.value,10);if(!isNaN(v)){v=Math.max(S.currentAge+1,Math.min(90,v));S.retireAge=v;document.getElementById('stockRetireRange').value=v;render();}});
+document.getElementById('stockPrincipalInput').addEventListener('blur',function(){let v=parseMoney(this.value);v=Math.min(500000,Math.max(0,v));S.principal=v;setRangeVal('stockPrincipalInput','stockPrincipalRange',v,false);render();});
+document.getElementById('stockPrincipalInput').addEventListener('input',function(){let v=parseMoney(this.value);if(!isNaN(v)){v=Math.min(500000,Math.max(0,v));S.principal=v;document.getElementById('stockPrincipalRange').value=v;render();}});
+document.getElementById('stockMonthlyInput').addEventListener('blur',function(){let v=parseMoney(this.value);v=Math.min(10000,Math.max(0,v));S.baseMonthly=v;setRangeVal('stockMonthlyInput','stockMonthlyRange',v,false);render();});
+document.getElementById('stockMonthlyInput').addEventListener('input',function(){let v=parseMoney(this.value);if(!isNaN(v)){v=Math.min(10000,Math.max(0,v));S.baseMonthly=v;document.getElementById('stockMonthlyRange').value=v;render();}});
+document.getElementById('k401AgeInput').addEventListener('blur',function(){let v=parseInt(this.value,10);if(isNaN(v))v=K.currentAge;v=Math.min(75,Math.max(18,v));K.currentAge=v;if(K.retireAge<=v){K.retireAge=v+1;setRangeVal('k401RetireInput','k401RetireRange',K.retireAge,true);}setRangeVal('k401AgeInput','k401AgeRange',v,true);updateK401Limits();render();});
+document.getElementById('k401AgeInput').addEventListener('input',function(){let v=parseInt(this.value,10);if(!isNaN(v)){v=Math.min(75,Math.max(18,v));K.currentAge=v;document.getElementById('k401AgeRange').value=v;updateK401Limits();render();}});
+document.getElementById('k401RetireInput').addEventListener('blur',function(){let v=parseInt(this.value,10);if(isNaN(v))v=K.retireAge;v=Math.max(K.currentAge+1,Math.min(90,v));K.retireAge=v;setRangeVal('k401RetireInput','k401RetireRange',v,true);render();});
+document.getElementById('k401RetireInput').addEventListener('input',function(){let v=parseInt(this.value,10);if(!isNaN(v)){v=Math.max(K.currentAge+1,Math.min(90,v));K.retireAge=v;document.getElementById('k401RetireRange').value=v;render();}});
+document.getElementById('k401BalanceInput').addEventListener('blur',function(){let v=parseMoney(this.value);v=Math.min(1000000,Math.max(0,v));K.balance=v;setRangeVal('k401BalanceInput','k401BalanceRange',v,false);render();});
+document.getElementById('k401BalanceInput').addEventListener('input',function(){let v=parseMoney(this.value);if(!isNaN(v)){v=Math.min(1000000,Math.max(0,v));K.balance=v;document.getElementById('k401BalanceRange').value=Math.min(v,1000000);render();}});
+document.getElementById('k401BaseInput').addEventListener('blur',function(){const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;let v=parseMoney(this.value);v=Math.min(lim,Math.max(0,v));K.baseAnnual=v;setRangeVal('k401BaseInput','k401BaseRange',v,false);updateK401UI();render();});
+document.getElementById('k401BaseInput').addEventListener('input',function(){const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;let v=parseMoney(this.value);if(!isNaN(v)){v=Math.min(lim,Math.max(0,v));K.baseAnnual=v;document.getElementById('k401BaseRange').value=v;updateK401UI();render();}});
+
+function updateK401Limits(){
+  const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;
+  document.getElementById('k401BaseRange').max=lim;
+  document.getElementById('k401BaseMax').textContent='$'+lim.toLocaleString()+' max';
+  K.baseAnnual=Math.min(K.baseAnnual,lim);
+  setRangeVal('k401BaseInput','k401BaseRange',K.baseAnnual,false);
+  updateK401UI();
+}
+function updateK401UI(){
+  const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;
+  const maxed=K.baseAnnual>=lim;
+  document.getElementById('k401BaseBadge').classList.toggle('hidden',!maxed);
+  document.getElementById('k401BaseInput').classList.toggle('maxed',maxed);
+  document.getElementById('k401BaseDollar').classList.toggle('maxed',maxed);
+  const savings=Math.round(Math.min(K.baseAnnual,lim)*0.22);
+  document.getElementById('k401TaxSavings').textContent='~$'+savings.toLocaleString();
+  // catchup note
+  const note=document.getElementById('k401CatchupNote');
+  if(K.currentAge<50&&!K.useSteps){
+    const yrsUntil=50-K.currentAge;
+    note.innerHTML=`✦ At age 50 (${yrsUntil} yr${yrsUntil!==1?'s':''} away), IRS limit rises to <strong>$${LIMIT_OVER50.toLocaleString()}/yr</strong> — applied automatically.`;
+    note.classList.remove('hidden');
+  } else note.classList.add('hidden');
+}
+
+// ── Tiers (Stock) ─────────────────────────────────────────────────────────────
+function toggleStockTiers(){
+  S.useTiers=!S.useTiers;
+  const btn=document.getElementById('stockTiersBtn');
+  const sec=document.getElementById('stockTiersSection');
+  btn.textContent=S.useTiers?'✦ Income Steps ON':'＋ Add income steps';
+  btn.className='toggle-btn '+(S.useTiers?'on-stock':'');
+  sec.classList.toggle('hidden',!S.useTiers);
+  document.getElementById('monthlyLabel').textContent=S.useTiers?`Starting monthly (age ${S.currentAge}+)`:'Monthly Contribution';
+  document.getElementById('stockTierLegend').style.display=S.useTiers&&S.tiers.length?'flex':'none';
+  render();
+}
+function addStockTier(){
+  const lastAge=S.tiers.length?Math.max(...S.tiers.map(t=>t.age)):S.currentAge;
+  const newAge=Math.min(lastAge+5,S.retireAge-1);
+  const lastM=S.tiers.length?S.tiers[S.tiers.length-1].monthly:S.baseMonthly;
+  S.tiers.push({id:stockTierId++,age:newAge,monthly:Math.round(lastM*1.25/50)*50});
+  renderStockTiers(); render();
+}
+function removeStockTier(id){S.tiers=S.tiers.filter(t=>t.id!==id);renderStockTiers();render();}
+function renderStockTiers(){
+  const list=document.getElementById('stockTiersList');
+  const sorted=[...S.tiers].sort((a,b)=>a.age-b.age);
+  list.innerHTML=sorted.map((tier,idx)=>{
+    const prev=idx===0?S.baseMonthly:sorted[idx-1].monthly;
+    const diff=tier.monthly-prev;
+    const diffHtml=diff!==0?`<span class="tier-diff" style="color:${diff>0?'#7EC8A4':'#f87171'}">${diff>0?'▲':'▼'} $${Math.abs(diff).toLocaleString()}/mo</span>`:'';
+    return `<div class="tier-row">
+      <div class="tier-dot" style="background:#a78bfa"></div>
+      <span class="tier-text">At age</span>
+      <div class="inline-input-wrap"><input class="inline-input" type="text" inputmode="numeric" value="${tier.age}" style="width:44px;caret-color:#a78bfa" onchange="updateStockTierAge(${tier.id},this.value)" oninput="updateStockTierAge(${tier.id},this.value)"/></div>
+      <span class="tier-text">invest</span>
+      <div class="inline-input-wrap"><span class="inline-prefix">$</span><input class="inline-input" type="text" inputmode="numeric" value="${tier.monthly.toLocaleString()}" style="width:72px;caret-color:#5BA4D4" onchange="updateStockTierMonthly(${tier.id},this.value)" oninput="updateStockTierMonthly(${tier.id},this.value)"/></div>
+      <span class="tier-text">/mo</span>
+      ${diffHtml}
+      <button class="tier-remove" onclick="removeStockTier(${tier.id})">✕</button>
+    </div>`;
+  }).join('');
+  renderStockSchedule();
+  document.getElementById('stockTierLegend').style.display=S.useTiers&&S.tiers.length?'flex':'none';
+}
+function updateStockTierAge(id,v){const n=parseInt(v,10);if(!isNaN(n)){const t=S.tiers.find(t=>t.id===id);if(t){t.age=Math.min(S.retireAge-1,Math.max(S.currentAge+1,n));}}render();}
+function updateStockTierMonthly(id,v){const n=parseMoney(v);if(!isNaN(n)){const t=S.tiers.find(t=>t.id===id);if(t)t.monthly=Math.max(0,Math.min(20000,n));}render();}
+function renderStockSchedule(){
+  const box=document.getElementById('stockScheduleBox');
+  const tags=document.getElementById('stockScheduleTags');
+  if(!S.tiers.length){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  const sorted=[...S.tiers].sort((a,b)=>a.age-b.age);
+  let html=`<span class="schedule-tag">Age ${S.currentAge}–${sorted[0].age-1}: $${S.baseMonthly.toLocaleString()}/mo</span>`;
+  sorted.forEach((t,i)=>{
+    const nextAge=sorted[i+1]?.age;
+    html+=`<span class="schedule-tag">Age ${t.age}–${nextAge?nextAge-1:S.retireAge-1}: $${t.monthly.toLocaleString()}/mo</span>`;
+  });
+  tags.innerHTML=html;
+}
+
+// ── Steps (401k) ──────────────────────────────────────────────────────────────
+function toggleK401Steps(){
+  K.useSteps=!K.useSteps;
+  const btn=document.getElementById('k401StepsBtn');
+  const sec=document.getElementById('k401StepsSection');
+  btn.textContent=K.useSteps?'✦ Career Steps ON':'＋ Add career steps';
+  btn.className='toggle-btn '+(K.useSteps?'on-401k':'');
+  sec.classList.toggle('hidden',!K.useSteps);
+  document.getElementById('k401TierLegend').style.display=K.useSteps&&K.steps.length?'flex':'none';
+  updateK401UI(); render();
+}
+function addK401Step(){
+  const lastAge=K.steps.length?Math.max(...K.steps.map(s=>s.age)):K.currentAge;
+  const newAge=Math.min(lastAge+3,K.retireAge-1);
+  const lastAnn=K.steps.length?K.steps[K.steps.length-1].annual:K.baseAnnual;
+  const suggested=Math.min(Math.round(lastAnn*1.3/500)*500,LIMIT_OVER50);
+  K.steps.push({id:k401StepId++,age:newAge,annual:suggested});
+  renderK401Steps(); render();
+}
+function removeK401Step(id){K.steps=K.steps.filter(s=>s.id!==id);renderK401Steps();render();}
+function renderK401Steps(){
+  const list=document.getElementById('k401StepsList');
+  const sorted=[...K.steps].sort((a,b)=>a.age-b.age);
+  list.innerHTML=sorted.map((step,idx)=>{
+    const lim=step.age>=50?LIMIT_OVER50:LIMIT_UNDER50;
+    const capped=Math.min(step.annual,lim);
+    const isMax=step.annual>=lim;
+    const prevAnn=idx===0?K.baseAnnual:sorted[idx-1].annual;
+    const diff=capped-Math.min(prevAnn,idx===0?LIMIT_UNDER50:lim);
+    const diffHtml=diff!==0?`<span class="tier-diff" style="color:${diff>0?'#7EC8A4':'#f87171'}">${diff>0?'▲':'▼'} $${Math.abs(diff).toLocaleString()}/yr</span>`:'';
+    const catchupTag=step.age>=50?`<span style="font-size:9px;color:#F0A05A;font-family:'DM Mono',monospace;background:rgba(240,160,90,.12);border-radius:4px;padding:2px 6px">50+ limit: $${LIMIT_OVER50.toLocaleString()}</span>`:'';
+    const maxTag=isMax?`<span style="font-size:9px;color:#F0A05A;font-family:'DM Mono',monospace">✦ MAX</span>`:'';
+    return `<div class="tier-row" style="${isMax?'border-color:rgba(240,160,90,.2)':''}">
+      <div class="tier-dot" style="background:#F0A05A"></div>
+      <span class="tier-text">At age</span>
+      <div class="inline-input-wrap k401"><input class="inline-input" type="text" inputmode="numeric" value="${step.age}" style="width:44px;caret-color:#a78bfa" onchange="updateK401StepAge(${step.id},this.value)" oninput="updateK401StepAge(${step.id},this.value)"/></div>
+      <span class="tier-text">contribute</span>
+      <div class="inline-input-wrap k401"><span class="inline-prefix">$</span><input class="inline-input" type="text" inputmode="numeric" value="${capped.toLocaleString()}" style="width:80px;caret-color:#F0A05A" onchange="updateK401StepAnnual(${step.id},this.value,${lim})" oninput="updateK401StepAnnual(${step.id},this.value,${lim})"/></div>
+      <span class="tier-text">/yr</span>
+      ${catchupTag}${maxTag}${diffHtml}
+      <button class="tier-remove" onclick="removeK401Step(${step.id})">✕</button>
+    </div>`;
+  }).join('');
+  renderK401Schedule();
+  document.getElementById('k401TierLegend').style.display=K.useSteps&&K.steps.length?'flex':'none';
+}
+function updateK401StepAge(id,v){const n=parseInt(v,10);if(!isNaN(n)){const s=K.steps.find(s=>s.id===id);if(s)s.age=Math.min(K.retireAge-1,Math.max(K.currentAge+1,n));}render();}
+function updateK401StepAnnual(id,v,lim){const n=parseMoney(v);if(!isNaN(n)){const s=K.steps.find(s=>s.id===id);if(s)s.annual=Math.min(lim,Math.max(0,n));}render();}
+function renderK401Schedule(){
+  const box=document.getElementById('k401ScheduleBox');
+  const tags=document.getElementById('k401ScheduleTags');
+  if(!K.steps.length){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  const sorted=[...K.steps].sort((a,b)=>a.age-b.age);
+  let html=`<span class="schedule-tag k401">Age ${K.currentAge}–${sorted[0].age-1}: $${Math.min(K.baseAnnual,LIMIT_UNDER50).toLocaleString()}/yr</span>`;
+  sorted.forEach((s,i)=>{
+    const nextAge=sorted[i+1]?.age;
+    const lim=s.age>=50?LIMIT_OVER50:LIMIT_UNDER50;
+    html+=`<span class="schedule-tag k401">Age ${s.age}–${nextAge?nextAge-1:K.retireAge-1}: $${Math.min(s.annual,lim).toLocaleString()}/yr${s.age>=50?' 🎯':''}</span>`;
+  });
+  tags.innerHTML=html;
+}
+function applyK401Preset(v){K.baseAnnual=v;const lim=K.currentAge>=50?LIMIT_OVER50:LIMIT_UNDER50;K.baseAnnual=Math.min(v,lim);setRangeVal('k401BaseInput','k401BaseRange',K.baseAnnual,false);updateK401UI();renderK401Steps();render();}
+
+// ── Broke button ──────────────────────────────────────────────────────────────
+function openBrokeModal(){document.getElementById('brokeOverlay').classList.remove('hidden');}
+function closeBrokeModal(){document.getElementById('brokeOverlay').classList.add('hidden');}
+function applyBrokePlan(){
+  S.principal=0; S.currentAge=22; S.retireAge=65; S.baseMonthly=50;
+  S.useTiers=true; S.tiers=BROKE_PLAN.map((p,i)=>({id:stockTierId++,age:p.age,monthly:p.monthly}));
+  setRangeVal('stockAgeInput','stockAgeRange',22,true);
+  setRangeVal('stockRetireInput','stockRetireRange',65,true);
+  setRangeVal('stockPrincipalInput','stockPrincipalRange',0,false);
+  setRangeVal('stockMonthlyInput','stockMonthlyRange',50,false);
+  document.getElementById('stockTiersBtn').textContent='✦ Income Steps ON';
+  document.getElementById('stockTiersBtn').className='toggle-btn on-stock';
+  document.getElementById('stockTiersSection').classList.remove('hidden');
+  document.getElementById('monthlyLabel').textContent=`Starting monthly (age 22+)`;
+  document.getElementById('brokeBtn').classList.add('hidden');
+  closeBrokeModal();
+  renderStockTiers(); render();
+}
+
+// ── SVG Chart ─────────────────────────────────────────────────────────────────
+function drawChart(svgId, seriesData, contributedData, xMax, retireAtYear, tierAges, currentAge){
+  const svg=document.getElementById(svgId);
+  const W=560,H=210,PL=64,PR=24,PT=16,PB=32;
+  const iW=W-PL-PR,iH=H-PT-PB,pts=seriesData[0].length;
+  const maxVal=Math.max(...seriesData.flatMap(d=>d));
+  if(maxVal===0)return;
+  const toX=i=>PL+(i/(pts-1))*iW;
+  const toY=v=>PT+iH-(v/maxVal)*iH;
+  const mkPath=data=>data.map((v,i)=>`${i===0?'M':'L'} ${toX(i).toFixed(1)} ${toY(v).toFixed(1)}`).join(' ');
+  const yTicks=[0,.25,.5,.75,1].map(t=>t*maxVal);
+  const xTickCount=Math.min(xMax,6);
+  const xTicks=Array.from({length:xTickCount+1},(_,i)=>Math.round(i/xTickCount*xMax));
+  let html='';
+  yTicks.forEach(v=>{
+    html+=`<line x1="${PL}" x2="${W-PR}" y1="${toY(v).toFixed(1)}" y2="${toY(v).toFixed(1)}" stroke="#1e2d42" stroke-width="1"/>`;
+    html+=`<text x="${PL-8}" y="${(toY(v)+4).toFixed(1)}" text-anchor="end" font-size="9" fill="#4a6080" font-family="'DM Mono',monospace">${v>=1e6?(v/1e6).toFixed(1)+'M':(v/1000).toFixed(0)+'K'}</text>`;
+  });
+  xTicks.forEach(yr=>{
+    const x=(PL+(yr/xMax)*iW).toFixed(1);
+    html+=`<line x1="${x}" x2="${x}" y1="${PT}" y2="${PT+iH}" stroke="#1a2535" stroke-width="1"/>`;
+    html+=`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="9" fill="#4a6080" font-family="'DM Mono',monospace">${yr}yr</text>`;
+  });
+  (tierAges||[]).forEach((age,idx)=>{
+    const yr=age-currentAge;if(yr<=0||yr>=xMax)return;
+    const x=(PL+(yr/xMax)*iW).toFixed(1);
+    html+=`<line x1="${x}" x2="${x}" y1="${PT}" y2="${PT+iH}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.5"/>`;
+    html+=`<text x="${(+x+3).toFixed(1)}" y="${(PT+20+(idx%2)*10).toFixed(1)}" font-size="7" fill="#a78bfa" font-family="'DM Mono',monospace">age ${age}</text>`;
+  });
+  html+=`<path d="${mkPath(contributedData)}" fill="none" stroke="#2a3a52" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  seriesData.forEach((data,i)=>{
+    html+=`<path d="${mkPath(data)}" fill="none" stroke="${RATES[i].color}" stroke-width="${i===1?2.5:1.8}" stroke-opacity="0.9"/>`;
+  });
+  if(retireAtYear>0&&retireAtYear<=xMax){
+    const x=(PL+(retireAtYear/xMax)*iW).toFixed(1);
+    html+=`<line x1="${x}" x2="${x}" y1="${PT}" y2="${PT+iH}" stroke="#e879f9" stroke-width="1.5" stroke-dasharray="5 3" stroke-opacity="0.8"/>`;
+    html+=`<text x="${(+x+4).toFixed(1)}" y="${PT+10}" font-size="8" fill="#e879f9" font-family="'DM Mono',monospace">Retire</text>`;
+  }
+  svg.innerHTML=html;
+}
+
+// ── Retire Banner ─────────────────────────────────────────────────────────────
+function renderRetireBanner(id,yrs,calcFn){
+  const el=document.getElementById(id);
+  let html=`<div><div class="retire-banner-label">Retirement in</div><div class="retire-banner-years">${yrs} years</div></div>`;
+  html+=`<div class="retire-divider"></div>`;
+  RATES.forEach(r=>{
+    html+=`<div><div class="retire-rate-label" style="color:${r.color}">${r.label}</div><div class="retire-rate-val">${fmt(calcFn(yrs,r.value))}</div></div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ── Year Cards ────────────────────────────────────────────────────────────────
+function renderYearCards(containerId,yearsToShow,calcFn,totalContribFn,is401k){
+  const maxVal=Math.max(...yearsToShow.map(y=>calcFn(y,.10)));
+  const el=document.getElementById(containerId);
+  el.innerHTML=yearsToShow.map((yr,yi)=>{
+    const isRetire=yi===yearsToShow.length-1&&yearsToShow.length>4;
+    const contrib=totalContribFn(yr);
+    let ratesHtml=RATES.map(r=>{
+      const fv=calcFn(yr,r.value);
+      const gains=Math.max(0,fv-contrib);
+      const pct=Math.min(100,(fv/maxVal)*100);
+      return `<div class="rate-row">
+        <div class="rate-row-top">
+          <span class="rate-label" style="color:${r.color}">${r.label}</span>
+          <span class="rate-value">${fmt(fv)}</span>
+        </div>
+        <div class="rate-gains">+${fmt(gains)} gains</div>
+        <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${pct}%;background:${r.color}"></div></div>
+      </div>`;
+    }).join('');
+    return `<div class="year-card${isRetire?' retire':''}" onclick="openTaxPanel(${yr},${is401k?'true':'false'})">
+      <div class="year-card-header">
+        <div class="year-card-title${isRetire?' retire-title':''}">Year ${yr}</div>
+        <div class="year-card-badges">
+          ${isRetire?'<span style="font-size:9px;color:#e879f9;font-family:\'DM Mono\',monospace">🎯 RETIRE</span>':''}
+          <span style="font-size:9px;color:#2a4060;font-family:\'DM Mono\',monospace">Tax ›</span>
+        </div>
+      </div>
+      <div class="year-card-contributed">Contributed: <span>${fmt(contrib)}</span></div>
+      ${ratesHtml}
+    </div>`;
+  }).join('');
+}
+
+// ── Tax Panel ─────────────────────────────────────────────────────────────────
+function openTaxPanel(yr, is401k){
+  taxPanelIs401k=is401k;
+  const calcFn=is401k?k401CalcFn:stockCalcFn;
+  const totalFn=is401k?k401TotalContrib:stockTotalContrib;
+  const contributed=totalFn(yr);
+  const allRates=RATES.map(r=>({label:r.label,color:r.color,fv:calcFn(yr,r.value),gains:Math.max(0,calcFn(yr,r.value)-contributed)}));
+  taxPanelData={year:yr,allRates,contributed};
+  document.getElementById('panelEyebrow').textContent=`💸 Withdrawal Tax Breakdown · Year ${yr}`;
+  document.getElementById('panelSub').textContent=is401k?'Traditional 401k — taxed as ordinary income':'Taxable account — long-term capital gains';
+  renderTaxPanel();
+  document.getElementById('taxOverlay').classList.remove('hidden');
+}
+function closeTaxPanel(){
+  document.getElementById('taxOverlay').classList.add('hidden');
+  document.getElementById('statePickerWrap').classList.add('hidden');
+  statePickerOpen=false;
+  document.getElementById('stateArrow').textContent='▼ change';
+  document.getElementById('stateBtnToggle').classList.remove('open');
+}
+function toggleStatePicker(){
+  statePickerOpen=!statePickerOpen;
+  document.getElementById('statePickerWrap').classList.toggle('hidden',!statePickerOpen);
+  document.getElementById('stateArrow').textContent=statePickerOpen?'▲ close':'▼ change';
+  document.getElementById('stateBtnToggle').classList.toggle('open',statePickerOpen);
+  if(statePickerOpen){renderStateList();setTimeout(()=>document.getElementById('stateSearch').focus(),50);}
+}
+function renderStateList(){
+  const q=(document.getElementById('stateSearch').value||'').toLowerCase();
+  const entries=Object.entries(STATE_TAXES).filter(([k,v])=>v.name.toLowerCase().includes(q)||k.toLowerCase().includes(q)).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  document.getElementById('stateList').innerHTML=entries.map(([code,st])=>`
+    <button class="state-row${selectedState===code?' selected':''}" onclick="selectState('${code}')">
+      <div class="state-row-left">
+        <span class="state-code">${code}</span>
+        <span class="state-name">${st.name}</span>
+      </div>
+      <span class="state-pct" style="color:${st.rate===0?'#7EC8A4':'#F0A05A'}">${st.rate===0?'0%':((st.rate*100).toFixed(2)+'%')}</span>
+    </button>`).join('');
+}
+function selectState(code){
+  selectedState=code;
+  statePickerOpen=false;
+  document.getElementById('statePickerWrap').classList.add('hidden');
+  document.getElementById('stateArrow').textContent='▼ change';
+  document.getElementById('stateBtnToggle').classList.remove('open');
+  updateStateBtnDisplay();
+  renderTaxPanel();
+}
+function updateStateBtnDisplay(){
+  const st=STATE_TAXES[selectedState];
+  document.getElementById('stateNameDisplay').textContent=st.name;
+  const rateEl=document.getElementById('stateRateDisplay');
+  if(st.rate===0){rateEl.textContent='0% — no state tax 🎉';rateEl.style.color='#7EC8A4';}
+  else{rateEl.textContent=(st.rate*100).toFixed(2)+'%';rateEl.style.color='#F0A05A';}
+}
+function renderTaxPanel(){
+  if(!taxPanelData)return;
+  const {year,allRates,contributed}=taxPanelData;
+  const is401k=taxPanelIs401k;
+  const st=STATE_TAXES[selectedState];
+  const scenarios=allRates.map(r=>{
+    const fedTax=is401k?calcOrdinaryTax(r.fv):calcLTCGTax(r.gains);
+    const stateTax=is401k?calcStateTax(r.fv,selectedState):calcStateTax(r.gains,selectedState);
+    const penalty=is401k?Math.round(r.fv*.10):0;
+    return{...r,fedTax,stateTax,penalty,afterFed:r.fv-fedTax,afterAll:r.fv-fedTax-stateTax,afterPenalty:r.fv-fedTax-stateTax-penalty};
+  });
+  // Col headers
+  document.getElementById('panelColHeaders').innerHTML='<div style="flex:0 0 36%"></div>'+scenarios.map(s=>`
+    <div class="col-header"><span class="col-dot" style="background:${s.color}"></span> <span class="col-label-txt" style="color:${s.color}">${s.label}</span></div>`).join('');
+  // Trow helper
+  const trow=(label,values,color,bold,sub,dim)=>`
+    <div class="trow ${sub?'sub':'normal'}">
+      <div class="trow-label ${sub?'dim':'normal'} ${dim?'dim':''}">${label}</div>
+      ${values.map((v,i)=>`<div class="trow-val ${sub?'sub':'normal'} ${bold?'bold':''}" style="${color?(Array.isArray(color)?`color:${color[i]}`:`color:${color}`):''}">
+        ${v}</div>`).join('')}
+    </div>`;
+  let html='';
+  // Balance
+  html+=`<div class="panel-section"><div class="panel-section-title" style="color:#4a6080">Portfolio Value at Year ${year}</div>
+    ${trow('Gross balance',scenarios.map(s=>fmt(s.fv)),scenarios.map(s=>s.color),true,false,false)}
+    ${trow('Your contributions',scenarios.map(()=>fmt(contributed)),null,false,true,true)}
+    ${trow(is401k?'Tax-deferred growth':'Investment gains',scenarios.map(s=>'+'+fmt(s.gains)),'#7EC8A4',false,true,false)}
+  </div>`;
+  // Federal
+  html+=`<div class="panel-section"><div class="panel-section-title" style="color:#f87171">Federal Tax ${is401k?'(Ordinary Income)':'(Long-Term Cap Gains)'}</div>`;
+  if(is401k){
+    html+=trow('Taxable amount',scenarios.map(s=>fmt(s.fv)),null,false,true,true);
+    html+=trow('Federal income tax',scenarios.map(s=>'-'+fmt(s.fedTax)),'#f87171',false,false,false);
+    html+=trow('Effective federal rate',scenarios.map(s=>effPct(s.fedTax,s.fv)),null,false,true,true);
+  } else {
+    html+=trow('Basis (not re-taxed)',scenarios.map(()=>fmt(contributed)),null,false,true,true);
+    html+=trow('Gains taxed at LTCG',scenarios.map(s=>fmt(s.gains)),null,false,true,true);
+    html+=trow('Federal LTCG tax',scenarios.map(s=>'-'+fmt(s.fedTax)),'#f87171',false,false,false);
+    html+=trow('LTCG rate on gains',scenarios.map(s=>effPct(s.fedTax,s.gains)),null,false,true,true);
+  }
+  html+='</div>';
+  // State
+  html+=`<div class="panel-section"><div class="panel-section-title" style="color:#fbbf24">State Tax — ${st.name}</div>`;
+  if(st.rate===0)html+='<div style="font-size:11px;color:#7EC8A4;font-family:\'DM Mono\',monospace;padding:4px 0">✓ No state income tax — you keep this portion!</div>';
+  else{
+    html+=trow(`${(st.rate*100).toFixed(2)}% applied to ${is401k?'withdrawal':'gains'}`,scenarios.map(s=>'-'+fmt(s.stateTax)),'#fbbf24',false,false,false);
+    if(st.note)html+=`<div style="font-size:9px;color:#4a5060;font-family:'DM Mono',monospace;margin-top:4px">${st.note}</div>`;
+  }
+  html+='</div>';
+  // Penalty
+  if(is401k){
+    html+=`<div class="penalty-box"><div class="panel-section-title" style="color:#fbbf24">⚠ If Withdrawn Before Age 59½</div>
+      ${trow('+10% early withdrawal penalty',scenarios.map(s=>'-'+fmt(s.penalty)),'#fbbf24',false,false,false)}
+      ${trow('After fed + state + penalty',scenarios.map(s=>fmt(s.afterPenalty)),null,true,false,false)}
+    </div>`;
+  }
+  // Summary
+  html+=`<div class="summary-box"><div class="summary-title">💰 What You'd Actually Take Home</div>
+    <div class="summary-label">After federal tax only</div>
+    <div class="summary-cards">${scenarios.map(s=>`
+      <div class="summary-card" style="background:rgba(248,113,113,.07);border:1px solid ${s.color}28">
+        <div class="summary-card-label" style="color:${s.color}">${s.label}</div>
+        <div class="summary-card-val">${fmt(s.afterFed)}</div>
+        <div class="summary-card-keep">keep ${effPct(s.afterFed,s.fv)}</div>
+      </div>`).join('')}</div>
+    <div class="summary-label">After federal + ${st.name} state tax</div>
+    <div class="summary-cards">${scenarios.map(s=>`
+      <div class="summary-card" style="background:rgba(126,200,164,.07);border:1px solid ${s.color}28">
+        <div class="summary-card-label" style="color:${s.color}">${s.label}</div>
+        <div class="summary-card-val">${fmt(s.afterAll)}</div>
+        <div class="summary-card-keep">keep ${effPct(s.afterAll,s.fv)}</div>
+      </div>`).join('')}</div>
+  </div>`;
+  html+=`<div class="callout-box">${is401k?'Traditional 401k: pay taxes on withdrawal. Roth 401k: pay taxes now, withdraw tax-free. If you expect a higher bracket at retirement, Roth may save more.':'These estimates assume long-term gains (held 1+ year, 0–20% federal). Short-term gains taxed as ordinary income (up to 37%), so holding longer generally saves significantly.'}</div>`;
+  html+=`<div class="disclaimer">Estimates only · 2024 single-filer brackets · lump-sum withdrawal assumed · not tax advice</div>`;
+  document.getElementById('panelContent').innerHTML=html;
+}
+
+// ── Main Render ───────────────────────────────────────────────────────────────
+function render(){
+  renderStock(); renderK401();
+}
+function renderStock(){
+  const ytr=Math.max(1,S.retireAge-S.currentAge);
+  const xMax=Math.max(30,ytr);
+  const pts=61;
+  const seriesData=RATES.map(r=>Array.from({length:pts},(_,i)=>stockCalcFn((i/(pts-1))*xMax,r.value)));
+  const contribData=Array.from({length:pts},(_,i)=>stockTotalContrib(Math.floor((i/(pts-1))*xMax)));
+  const tierAges=S.useTiers?S.tiers.map(t=>t.age).filter(a=>a>S.currentAge&&a<S.retireAge):[];
+  drawChart('stockChart',seriesData,contribData,xMax,ytr,tierAges,S.currentAge);
+  renderRetireBanner('stockRetireBanner',ytr,stockCalcFn);
+  const baseYears=[5,10,15,30].filter(y=>y<ytr);
+  const years=[...baseYears,ytr];
+  renderYearCards('stockYearCards',years,stockCalcFn,stockTotalContrib,false);
+  document.getElementById('monthlyLabel').textContent=S.useTiers?`Starting monthly (age ${S.currentAge}+)`:'Monthly Contribution';
+}
+function renderK401(){
+  const ytr=Math.max(1,K.retireAge-K.currentAge);
+  const xMax=Math.max(30,ytr);
+  const pts=61;
+  const seriesData=RATES.map(r=>Array.from({length:pts},(_,i)=>k401CalcFn((i/(pts-1))*xMax,r.value)));
+  const contribData=Array.from({length:pts},(_,i)=>k401TotalContrib(Math.floor((i/(pts-1))*xMax)));
+  const yrsUntil50=Math.max(0,50-K.currentAge);
+  const tierAges=K.useSteps?K.steps.map(s=>s.age).filter(a=>a>K.currentAge&&a<K.retireAge):(K.currentAge<50&&yrsUntil50<ytr?[50]:[]);
+  drawChart('k401Chart',seriesData,contribData,xMax,ytr,tierAges,K.currentAge);
+  renderRetireBanner('k401RetireBanner',ytr,k401CalcFn);
+  const baseYears=[5,10,15,30].filter(y=>y<ytr);
+  const years=[...baseYears,ytr];
+  renderYearCards('k401YearCards',years,k401CalcFn,k401TotalContrib,true);
+  const note=document.getElementById('k401CatchupChartNote');
+  if(K.currentAge<50&&yrsUntil50<ytr&&!K.useSteps){note.textContent=`⬆ Catch-up limit kicks in at year ${yrsUntil50} (age 50)`;note.classList.remove('hidden');}
+  else note.classList.add('hidden');
+  renderK401Steps();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+updateK401UI();
+updateStateBtnDisplay();
+render();
+</script>
+</body>
+</html>
